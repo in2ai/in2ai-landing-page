@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  /* las variables --font-* de la derecha las define <Font /> (astro.config.mjs → fonts) */
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-space-grotesk);
+  --font-serif: var(--font-instrument-serif);
+  --font-mono: var(--font-jetbrains-mono);
 
   /* paleta de in2ai.com: una letra del logo por color, y el cielo del hero */
   --color-brand-cyan: #00a9e9;
@@ -21,8 +22,12 @@
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  /* la cabecera fija mide 4.5rem más su borde: los anclajes y el foco se quedan por debajo (WCAG 2.4.11) */
+  scroll-padding-top: calc(4.5rem + 1px);
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
   /* de 1920 px en adelante todo (rem) crece con la pantalla, hasta 28 px; por debajo no cambia nada */
   font-size: clamp(16px, 0.8333vw, 28px);
 }
@@ -41,69 +46,74 @@ body {
 
 /* ─────────────────────────────  reveal on scroll  ───────────────────────── */
 
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(22px);
-  filter: blur(4px);
-  transition:
-    opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
-    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
-    filter 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms);
-}
-[data-reveal="left"] {
-  transform: translateX(-30px);
-}
-[data-reveal="right"] {
-  transform: translateX(30px);
-}
-[data-reveal="scale"] {
-  transform: scale(0.965);
-  filter: blur(6px);
-}
-[data-reveal="fade"] {
-  transform: none;
-}
-[data-reveal].is-in {
-  opacity: 1;
-  transform: none;
-  filter: none;
+/*
+ * El estado de partida (oculto, desplazado, barra a cero…) solo se aplica cuando hay
+ * JavaScript para revelarlo (.js, que pone Base.astro en el <head>) y la persona no ha
+ * pedido menos movimiento. Sin JS o con movimiento reducido, todo se ve en su estado final.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] {
+    transition:
+      opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
+      transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
+      filter 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms);
+  }
+  .js [data-reveal]:not(.is-in) {
+    opacity: 0;
+    transform: translateY(22px);
+    filter: blur(4px);
+  }
+  .js [data-reveal="left"]:not(.is-in) {
+    transform: translateX(-30px);
+  }
+  .js [data-reveal="right"]:not(.is-in) {
+    transform: translateX(30px);
+  }
+  .js [data-reveal="scale"]:not(.is-in) {
+    transform: scale(0.965);
+    filter: blur(6px);
+  }
+  .js [data-reveal="fade"]:not(.is-in) {
+    transform: none;
+  }
+
+  /* progress bars that fill when they enter the viewport */
+  .js [data-bar] {
+    transition: width 1.6s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 200ms);
+  }
+  .js [data-bar]:not(.is-in) {
+    width: 0;
+  }
+
+  /* svg line that draws itself */
+  .js [data-draw] {
+    stroke-dasharray: var(--len, 1400);
+    transition: stroke-dashoffset 2.4s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 120ms);
+  }
+  .js [data-draw]:not(.is-in) {
+    stroke-dashoffset: var(--len, 1400);
+  }
+
+  .js [data-fade] {
+    transition: opacity 1.4s ease var(--d, 700ms);
+  }
+  .js [data-fade]:not(.is-in) {
+    opacity: 0;
+  }
+
+  /* vertical/horizontal rule that grows */
+  .js [data-grow] {
+    transform-origin: left;
+    transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 100ms);
+  }
+  .js [data-grow]:not(.is-in) {
+    transform: scaleX(0);
+  }
 }
 
-/* progress bars that fill when they enter the viewport */
+/* las barras toman su ancho final aunque no haya animación */
 [data-bar] {
-  width: 0;
-  transition: width 1.6s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 200ms);
-}
-[data-bar].is-in {
   width: var(--w, 50%);
-}
-
-/* svg line that draws itself */
-[data-draw] {
-  stroke-dasharray: var(--len, 1400);
-  stroke-dashoffset: var(--len, 1400);
-  transition: stroke-dashoffset 2.4s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 120ms);
-}
-[data-draw].is-in {
-  stroke-dashoffset: 0;
-}
-
-[data-fade] {
-  opacity: 0;
-  transition: opacity 1.4s ease var(--d, 700ms);
-}
-[data-fade].is-in {
-  opacity: 1;
-}
-
-/* vertical/horizontal rule that grows */
-[data-grow] {
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 100ms);
-}
-[data-grow].is-in {
-  transform: scaleX(1);
 }
 
 /* ─────────────────────────────  ambient motion  ─────────────────────────── */
@@ -115,7 +125,9 @@ body {
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee var(--speed, 46s) linear infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: marquee var(--speed, 46s) linear infinite;
+  }
 }
 .marquee:hover .marquee-track {
   animation-play-state: paused;
@@ -126,12 +138,14 @@ body {
   }
 }
 
-.float {
-  animation: float 7.5s ease-in-out infinite;
-}
-.float-slow {
-  animation: float 11s ease-in-out infinite;
-  animation-delay: -3s;
+@media (prefers-reduced-motion: no-preference) {
+  .float {
+    animation: float 7.5s ease-in-out infinite;
+  }
+  .float-slow {
+    animation: float 11s ease-in-out infinite;
+    animation-delay: -3s;
+  }
 }
 @keyframes float {
   0%,
@@ -146,7 +160,9 @@ body {
 .dot-1,
 .dot-2,
 .dot-3 {
-  animation: dot 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: dot 1.5s ease-in-out infinite;
+  }
 }
 .dot-2 {
   animation-delay: 0.18s;
@@ -175,7 +191,9 @@ body {
   margin-left: 2px;
   background: currentColor;
   vertical-align: -0.12em;
-  animation: blink 1.15s steps(1) infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: blink 1.15s steps(1) infinite;
+  }
 }
 @keyframes blink {
   50% {
@@ -185,7 +203,9 @@ body {
 
 /* línea de escaneo para el mockup de visión artificial */
 .scan {
-  animation: scan 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: scan 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
 }
 @keyframes scan {
   0%,
@@ -216,51 +236,45 @@ body {
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
 }
 .link-sweep:hover::after {
   transform: scaleX(1);
 }
 
-/* reading progress bar */
+/*
+ * Barra de lectura: una animación ligada al scroll de la página, sin JavaScript. Es
+ * decorativa, así que con movimiento reducido no se muestra. Base.astro solo la mueve
+ * desde un listener de scroll en los navegadores sin animation-timeline.
+ */
 #progress {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 100;
+  width: 100%;
   height: 2px;
-  width: 0;
-  transition: width 0.12s linear;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
-
-/* ─────────────────────────────  accessibility  ──────────────────────────── */
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-  [data-bar] {
-    width: var(--w, 50%);
-  }
-  [data-draw] {
-    stroke-dashoffset: 0;
-  }
-  [data-fade] {
-    opacity: 1;
-  }
-  [data-grow] {
-    transform: none;
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes grow-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+    /* propiedades sueltas, no el shorthand: el minificador fundiría animation-timeline
+       dentro de animation y los navegadores antiguos con scroll() no lo aceptan ahí */
+    #progress {
+      animation-name: grow-progress;
+      animation-timing-function: linear;
+      animation-timeline: scroll(root block);
+    }
   }
 }

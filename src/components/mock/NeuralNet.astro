@@ -66,7 +66,9 @@ const links = nodes.slice(0, -1).flatMap((layer, l) =>
     stroke-linecap: round;
     stroke-dasharray: 7 93;
     stroke-dashoffset: 7;
-    animation: nn-travel 2.8s linear infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nn-travel 2.8s linear infinite;
+    }
   }
   .nn-node {
     fill: white;
@@ -74,7 +76,9 @@ const links = nodes.slice(0, -1).flatMap((layer, l) =>
     stroke-width: 2.2;
     transform-box: fill-box;
     transform-origin: center;
-    animation: nn-glow 2.8s ease-in-out infinite;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nn-glow 2.8s ease-in-out infinite;
+    }
   }
   .nn-out {
     stroke: var(--color-brand-clay);

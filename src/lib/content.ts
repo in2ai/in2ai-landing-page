@@ -9,7 +9,7 @@ export const wp = '';
 export const company = {
   name: 'In2AI',
   legalName: 'In2AI Intelligence S.L.',
-  email: 'info@in2ai.com',
+  email: 'support@in2ai.com',
   linkedin: 'https://www.linkedin.com/company/in2ai',
 };
 

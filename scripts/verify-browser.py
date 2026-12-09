@@ -57,7 +57,7 @@ try:
                 overflow: document.documentElement.scrollWidth > innerWidth,
                 brokenImages: [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src),
                 hiddenReveals: [...document.querySelectorAll('[data-reveal]')].filter(e => getComputedStyle(e).opacity === '0').length,
-                contactForm: !document.querySelector('[data-contact-form]') || document.querySelector('[data-contact-form]').action === 'mailto:info@in2ai.com'
+                contactForm: !document.querySelector('[data-contact-form]') || new URL(document.querySelector('[data-contact-form]').action).pathname === '/api/contact'
               };
             })()''')
             result.update(path=path, width=width)

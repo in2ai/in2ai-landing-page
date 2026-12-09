@@ -3,7 +3,8 @@
  * Escaparate del hero: el logo de In2AI y, debajo, una escena por producto o proyecto
  * (placas solares, RAG, chatbot móvil, previsión de demanda) que cambia sola. Cada
  * segmento de la barra se va llenando y, al terminar, pasa a la siguiente escena; con el
- * ratón o el foco encima se pausa, y al elegir una a mano deja de rotar.
+ * ratón o el foco encima se pausa, al elegir una a mano deja de rotar, y el botón de pausa
+ * la detiene del todo (WCAG 2.2.2: lo que se mueve solo más de 5 s necesita un control).
  * Las escenas y sus pies comparten celda de la rejilla para que la altura no salte.
  */
 import Logo from './Logo.astro';
@@ -17,28 +18,48 @@ const t = useTranslations(getLocale(Astro.currentLocale));
 const scenes = t.hero.scenes;
 ---
 
-<div data-showcase>
+<div data-showcase class="group/showcase">
   <div class="flex items-center justify-between gap-6">
     <Logo class="h-7 w-auto" draw />
-    <div class="flex items-center gap-2" role="tablist" aria-label={t.hero.showcase}>
-      {scenes.map((scene, i) => (
-        <button
-          type="button"
-          role="tab"
-          id={`stage-tab-${i}`}
-          aria-controls={`stage-scene-${i}`}
-          aria-selected={i === 0 ? 'true' : 'false'}
-          tabindex={i === 0 ? 0 : -1}
-          title={scene.name}
-          data-showcase-tab
-          class="group relative h-9 w-10 sm:h-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-deep"
-        >
-          <span class="sr-only">{scene.name}</span>
-          <span class="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-brand-ink/15 transition-colors group-hover:bg-brand-ink/25" aria-hidden="true">
-            <span data-fill class="block h-full w-0 rounded-full bg-brand-ink"></span>
-          </span>
-        </button>
-      ))}
+    <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2" role="tablist" aria-label={t.hero.showcase}>
+        {scenes.map((scene, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`stage-tab-${i}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+            title={scene.name}
+            data-showcase-tab
+            class="group relative h-9 w-10 sm:h-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-deep"
+          >
+            <span class="sr-only">{scene.name}</span>
+            <span class="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-brand-ink/15 transition-colors group-hover:bg-brand-ink/25" aria-hidden="true">
+              <span data-fill class="block h-full w-0 rounded-full bg-brand-ink"></span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <!-- fuera del tablist: un tablist solo puede contener pestañas. Solo se muestra mientras rota sola. -->
+      <button
+        type="button"
+        hidden
+        data-showcase-toggle
+        data-pause={t.hero.pause}
+        data-play={t.hero.play}
+        title={t.hero.pause}
+        class="grid h-9 w-9 place-items-center rounded-full text-brand-ink/60 transition-colors hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-deep sm:h-7 sm:w-7"
+      >
+        <span class="sr-only" data-showcase-toggle-label>{t.hero.pause}</span>
+        <svg class="h-3.5 w-3.5 group-data-[held]/showcase:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="5" width="4" height="14" rx="1" />
+          <rect x="14" y="5" width="4" height="14" rx="1" />
+        </svg>
+        <svg class="hidden h-3.5 w-3.5 group-data-[held]/showcase:block" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+        </svg>
+      </button>
     </div>
   </div>
 
@@ -53,7 +74,7 @@ const scenes = t.hero.scenes;
   </div>
 
   <div class="mt-4 grid grid-cols-1 [&>*]:col-start-1 [&>*]:row-start-1">
-    <div id="stage-scene-0" role="tabpanel" aria-labelledby="stage-tab-0" data-showcase-panel data-on class="self-start transition-opacity duration-500">
+    <div id="stage-scene-0" role="tabpanel" aria-labelledby="stage-tab-0" tabindex="0" data-showcase-panel data-on class="self-start transition-opacity duration-500">
       <SolarPanel variant="brand" />
     </div>
     <div id="stage-scene-1" role="tabpanel" aria-labelledby="stage-tab-1" data-showcase-panel class="self-start transition-opacity duration-500">
@@ -84,7 +105,11 @@ const scenes = t.hero.scenes;
     width: 0;
     animation: stage-fill 7s linear forwards;
   }
-  [data-showcase][data-paused] [data-fill] {
+  /* data-paused: ratón o foco encima; data-held: pausado con el botón. Misma cadena que la
+     regla de arriba y un atributo más: si no, su shorthand animation (que pone
+     animation-play-state: running) gana por especificidad y la pausa no hace nada. */
+  [data-showcase][data-running][data-paused] [data-showcase-tab][aria-selected='true'] [data-fill],
+  [data-showcase][data-running][data-held] [data-showcase-tab][aria-selected='true'] [data-fill] {
     animation-play-state: paused;
   }
   @keyframes stage-fill {
@@ -101,6 +126,8 @@ const scenes = t.hero.scenes;
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-showcase-tab]')];
     const panels = [...root.querySelectorAll<HTMLElement>('[data-showcase-panel]')];
     const captions = [...root.querySelectorAll<HTMLElement>('[data-showcase-caption]')];
+    const toggle = root.querySelector<HTMLButtonElement>('[data-showcase-toggle]');
+    const toggleLabel = root.querySelector<HTMLElement>('[data-showcase-toggle-label]');
     let current = 0;
 
     const show = (index: number, focus = false) => {
@@ -111,12 +138,31 @@ const scenes = t.hero.scenes;
         tab.tabIndex = on ? 0 : -1;
         if (on && focus) tab.focus();
       });
-      panels.forEach((panel, i) => panel.toggleAttribute('data-on', i === current));
+      panels.forEach((panel, i) => {
+        panel.toggleAttribute('data-on', i === current);
+        // los paneles no tienen nada enfocable dentro: el visible recibe el foco él mismo
+        if (i === current) panel.tabIndex = 0;
+        else panel.removeAttribute('tabindex');
+      });
       captions.forEach((caption, i) => caption.toggleAttribute('data-on', i === current));
     };
 
-    // quien elige a mano no quiere que se le cambie después
-    const stop = () => root.removeAttribute('data-running');
+    // quien elige a mano no quiere que se le cambie después; sin rotación, sobra el botón de pausa
+    const stop = () => {
+      root.removeAttribute('data-running');
+      root.removeAttribute('data-held');
+      if (toggle) toggle.hidden = true;
+    };
+
+    const setHeld = (held: boolean) => {
+      root.toggleAttribute('data-held', held);
+      if (!toggle || !toggleLabel) return;
+      // la etiqueta cambia entre «Pausar» y «Reanudar», así que no lleva aria-pressed
+      const text = (held ? toggle.dataset.play : toggle.dataset.pause) ?? '';
+      toggleLabel.textContent = text;
+      toggle.title = text;
+    };
+    toggle?.addEventListener('click', () => setHeld(!root.hasAttribute('data-held')));
 
     // el relleno del segmento marca el ritmo: al terminar, siguiente escena
     root.addEventListener('animationend', (e) => {
@@ -129,11 +175,16 @@ const scenes = t.hero.scenes;
         show(i);
       });
       tab.addEventListener('keydown', (e) => {
-        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (!step) return;
+        const target =
+          e.key === 'ArrowRight' ? current + 1
+          : e.key === 'ArrowLeft' ? current - 1
+          : e.key === 'Home' ? 0
+          : e.key === 'End' ? tabs.length - 1
+          : null;
+        if (target === null) return;
         e.preventDefault();
         stop();
-        show(current + step, true);
+        show(target, true);
       });
     });
 
@@ -145,6 +196,9 @@ const scenes = t.hero.scenes;
     root.addEventListener('focusout', resume);
 
     show(0);
-    if (!reduce) root.setAttribute('data-running', '');
+    if (!reduce) {
+      root.setAttribute('data-running', '');
+      if (toggle) toggle.hidden = false;
+    }
   });
 </script>

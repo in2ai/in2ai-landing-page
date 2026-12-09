@@ -82,8 +82,11 @@
   border-radius: 1rem;
   background: white;
   box-shadow: 0 0.75rem 2rem -0.75rem color-mix(in srgb, var(--color-brand-blue) 30%, transparent);
-  animation: solution-float var(--f, 8s) ease-in-out infinite;
-  transition: rotate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s;
+  transition: box-shadow 0.45s;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: solution-float var(--f, 8s) ease-in-out infinite;
+    transition: rotate 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s;
+  }
 }
 .import-content .solution-card[data-accent='cyan'] { --accent: var(--color-brand-cyan); }
 .import-content .solution-card[data-accent='clay'] { --accent: var(--color-brand-clay); }
@@ -175,7 +178,10 @@
   border-radius: 1.25rem;
   background: white;
   box-shadow: 0 0.75rem 2rem -1rem color-mix(in srgb, var(--color-brand-blue) 28%, transparent);
-  transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s;
+  transition: box-shadow 0.4s;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s;
+  }
 }
 .step-card[data-accent='cyan'] { --accent: var(--color-brand-cyan); }
 .step-card[data-accent='clay'] { --accent: var(--color-brand-clay); }

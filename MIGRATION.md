@@ -8,7 +8,7 @@ The 103 imported media files are stored in `public/images/imported/`. These incl
 
 The import preserves service descriptions, sector applications, team biographies and profile links, R&D projects, legal policies, article text, publication dates and existing language equivalents. Longer team biographies are available through native disclosure controls. Spanish and English content follows the original published translations. The Spanish team page contains 13 people, while the older English translation contains six. The blog is published in Spanish. Missing English articles do not advertise nonexistent language equivalents.
 
-The contact form prepares a draft in the visitor's email application addressed to `info@in2ai.com`. It validates the name, email and privacy consent. Direct website delivery still needs a backend or form provider.
+The contact form prepares a draft in the visitor's email application addressed to `support@in2ai.com`. It validates the name, email and privacy consent. Direct website delivery still needs a backend or form provider.
 
 ## Repeat the import
 

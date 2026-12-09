@@ -16,7 +16,7 @@ import PhoneMock from './mock/PhoneMock.astro';
 import HeroShowcase from './HeroShowcase.astro';
 import { company, products, services, sectors, stats, offer } from '../lib/content';
 import { findPage } from '../lib/website';
-import { getLocale, useTranslations } from '../i18n';
+import { getLocale, htmlLang, useTranslations } from '../i18n';
 
 const locale = getLocale(Astro.currentLocale);
 const t = useTranslations(locale);
@@ -30,6 +30,17 @@ const teamPath = locale === 'es' ? '/nuestroequipo/' : '/en/ourteam/';
 const researchPath = locale === 'es' ? '/investigacion-desarrollo/' : '/en/rd/';
 const members = findPage(teamPath)?.team ?? [];
 const statItems = stats.map((s) => ({ ...s, source: 'source' in s ? s.source : undefined, label: t.stats[s.id] }));
+// La cifra final ya va en el HTML (sin JS o con movimiento reducido se ve tal cual); el
+// contador de Base.astro la vuelve a contar desde 0. Mismo formato que ese contador.
+const formatStat = (n: (typeof statItems)[number]) => {
+  const decimals = String(n.value).includes('.') ? 1 : 0;
+  const fmt = new Intl.NumberFormat(htmlLang[locale], {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: 'always',
+  });
+  return `${n.prefix ?? ''}${fmt.format(parseFloat(String(n.value)))}${n.suffix ?? ''}`;
+};
 
 // La paleta de in2ai.com, pero en combinaciones cerradas en vez de todos los colores a la vez.
 // Las secciones alternan claro y oscuro, y cada una usa solo la suya:
@@ -87,9 +98,9 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
             {t.hero.eyebrow}
           </p>
 
+          <!-- sin data-reveal: es el elemento LCP y tiene que pintarse con el primer render -->
           <h1
             class="mt-6 font-display text-[clamp(2.75rem,6.8vw,6.6rem)] md:mt-8 leading-[0.95] font-bold tracking-[-0.045em] text-brand-ink"
-            data-reveal
           >
             <Rich text={t.hero.title} />
           </h1>
@@ -104,7 +115,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
               class="group inline-flex items-center gap-2.5 rounded-full bg-brand-blue-deep px-6 py-3.5 text-sm font-semibold text-white transition-colors duration-300 hover:bg-brand-ink"
             >
               {t.hero.cta}
-              <svg class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg class="h-4 w-4 transition-transform duration-300 motion-safe:group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d={arrow} stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </a>
@@ -137,7 +148,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
     </section>
 
     <!-- ───────────────────────────── metodología (tinta) ─────────────── -->
-    <section id={a.method} class="scroll-mt-16 bg-brand-ink">
+    <section id={a.method} class="bg-brand-ink">
       <div class="mx-auto max-w-[86rem] px-6 py-16 md:px-10 md:py-32">
         <div class="grid grid-cols-1 gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <div data-reveal="left">
@@ -172,7 +183,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
                 style={`--d:${(i % 3) * 110}ms`}
               >
                 <dt class="font-display text-[clamp(2.6rem,5vw,4.4rem)] leading-none font-bold tracking-[-0.04em] text-white">
-                  <span data-count={n.value} data-prefix={n.prefix} data-suffix={n.suffix}>0</span>
+                  <span data-count={n.value} data-prefix={n.prefix} data-suffix={n.suffix}>{formatStat(n)}</span>
                 </dt>
                 <dd class="mt-4 max-w-[16rem] text-sm text-brand-sky/80">{n.label}</dd>
                 {n.source && <dd class="mt-2 font-mono text-[0.625rem] tracking-[0.16em] text-brand-slate uppercase">{n.source}</dd>}
@@ -184,7 +195,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
     </section>
 
     <!-- ───────────────────────────── servicios (blanco) ─────────────── -->
-    <section id={a.services} class="scroll-mt-16 bg-white">
+    <section id={a.services} class="bg-white">
       <div class="mx-auto max-w-[86rem] px-6 py-16 md:px-10 md:py-32">
         <div class="flex flex-col gap-5 md:flex-row md:items-end md:gap-16 lg:gap-24" data-reveal>
           <h2 class="font-display text-[clamp(2.4rem,5.5vw,4.4rem)] leading-[0.98] font-bold tracking-[-0.04em] text-brand-ink">
@@ -200,7 +211,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
             return (
               <div class={`h-full ${dark ? 'md:col-span-2' : ''}`} data-reveal style={`--d:${(i % 3) * 90}ms`}>
                 <article
-                  class={`group relative flex h-full flex-col overflow-hidden rounded-2xl border p-6 transition-all duration-500 hover:-translate-y-1 md:p-8 ${
+                  class={`group relative flex h-full flex-col overflow-hidden rounded-2xl border p-6 transition-all duration-500 motion-safe:hover:-translate-y-1 md:p-8 ${
                     dark
                       ? 'border-brand-ink bg-brand-ink hover:shadow-xl hover:shadow-brand-ink/25'
                       : 'border-brand-blue/15 bg-white hover:border-brand-blue/30 hover:shadow-xl hover:shadow-brand-blue/10'
@@ -242,12 +253,12 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
                   >
                     {t.services.more}
                     <span class="sr-only">{` ${t.services.moreAbout} ${s.name}`}</span>
-                    <svg class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <svg class="h-4 w-4 transition-transform duration-300 motion-safe:group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                       <path d={arrow} stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                   </a>
                   <span
-                    class={`absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 transition-transform duration-500 group-hover:scale-x-100 ${
+                    class={`absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 transition-transform duration-500 motion-reduce:transition-none group-hover:scale-x-100 ${
                       dark ? 'bg-brand-cyan' : 'bg-brand-blue'
                     }`}
                     aria-hidden="true"
@@ -313,7 +324,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
     </section>
 
     <!-- ───────────────────────────── sectores (blanco) ──────────────── -->
-    <section id={a.sectors} class="scroll-mt-16 bg-white">
+    <section id={a.sectors} class="bg-white">
       <div class="mx-auto max-w-[86rem] px-6 py-16 md:px-10 md:py-32">
         <div class="flex flex-col gap-5 md:flex-row md:items-end md:gap-16 lg:gap-24" data-reveal>
           <h2 class="font-display text-[clamp(2.4rem,5.5vw,4.4rem)] leading-[0.98] font-bold tracking-[-0.04em] text-brand-ink">
@@ -327,7 +338,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
             <li data-reveal style={`--d:${(i % 3) * 90}ms`}>
               <a
                 href={s.url}
-                class="group flex items-center gap-5 rounded-2xl border border-brand-blue/15 bg-white p-5 transition-all duration-500 hover:-translate-y-0.5 hover:border-brand-blue/30 hover:shadow-xl hover:shadow-brand-blue/10 md:p-6"
+                class="group flex items-center gap-5 rounded-2xl border border-brand-blue/15 bg-white p-5 transition-all duration-500 motion-safe:hover:-translate-y-0.5 hover:border-brand-blue/30 hover:shadow-xl hover:shadow-brand-blue/10 md:p-6"
               >
                 <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-brand-blue/15 bg-brand-mist text-brand-blue-deep transition-colors duration-500 group-hover:border-brand-blue-deep group-hover:bg-brand-blue-deep group-hover:text-white">
                   <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -335,7 +346,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
                   </svg>
                 </span>
                 <span class="min-w-0 flex-1 font-display text-xl font-bold tracking-[-0.01em] text-brand-ink">{s.name}</span>
-                <svg class="h-5 w-5 shrink-0 text-brand-blue transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <svg class="h-5 w-5 shrink-0 text-brand-blue transition-transform duration-300 motion-safe:group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d={arrow} stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </a>
@@ -386,7 +397,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
     </section>
 
     <!-- ───────────────────────────── qué ofrecemos + equipo (blanco) ─── -->
-    <section id={a.offer} class="scroll-mt-16 bg-white">
+    <section id={a.offer} class="bg-white">
       <div class="mx-auto max-w-[86rem] px-6 py-16 md:px-10 md:py-32">
         <div class="grid grid-cols-1 gap-8 md:grid-cols-[1.1fr_1fr] md:items-end" data-reveal>
           <div>
@@ -442,7 +453,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
     </section>
 
     <!-- ───────────────────────────── productos (niebla) ──────────────── -->
-    <section id={a.products} class="scroll-mt-16 bg-brand-mist">
+    <section id={a.products} class="bg-brand-mist">
       <div class="mx-auto max-w-[86rem] px-6 py-16 md:px-10 md:py-32">
         <div class="flex flex-col gap-5 md:flex-row md:items-end md:gap-16 lg:gap-24" data-reveal>
           <h2 class="font-display text-[clamp(2.4rem,5.5vw,4.4rem)] leading-[0.98] font-bold tracking-[-0.04em] text-brand-ink">
@@ -483,7 +494,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
               class="group mt-8 inline-flex items-center gap-2 text-sm font-semibold text-brand-blue-deep"
             >
               <span class="link-sweep">{products.asm2.host}</span>
-              <svg class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg class="h-4 w-4 transition-transform duration-300 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d={external} stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </a>
@@ -531,7 +542,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
               class="group mt-7 inline-flex items-center gap-2 text-sm font-semibold text-brand-clay-deep"
             >
               <span class="link-sweep">{products.mecopia.host}</span>
-              <svg class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg class="h-4 w-4 transition-transform duration-300 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d={external} stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </a>
@@ -585,7 +596,7 @@ const lock = 'M6 10h12v10H6zM8.5 10V7.5a3.5 3.5 0 0 1 7 0V10';
     </section>
 
     <!-- ───────────────────────────── contacto (tinta) ───────────────── -->
-    <section id={a.contact} class="scroll-mt-16 bg-brand-ink">
+    <section id={a.contact} class="bg-brand-ink">
       <div class="mx-auto max-w-[86rem] px-6 py-16 md:px-10 md:py-32">
         <div class="grid grid-cols-1 gap-16 lg:grid-cols-[1.15fr_1fr] lg:gap-24">
           <div data-reveal="left">

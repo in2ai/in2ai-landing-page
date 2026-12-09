@@ -53,6 +53,9 @@ export interface Dictionary {
     note: string;
     /** nombre accesible de las pestañas del escaparate */
     showcase: string;
+    /** botón que detiene y reanuda el cambio automático de escena */
+    pause: string;
+    play: string;
     /** escenas del escaparate, en el mismo orden que los mockups de HeroShowcase */
     scenes: [Scene, Scene, Scene, Scene];
     badge: { title: string; text: string };
@@ -108,6 +111,14 @@ export interface Dictionary {
       messagePlaceholder: string;
       consent: Marked;
       submit: string;
+      sending: string;
+      success: string;
+      error: string;
+      invalid: string;
+      /** aviso de que los campos con asterisco son obligatorios */
+      required: string;
+      /** mensajes que aparecen junto a cada campo cuando no es válido */
+      errors: { name: string; email: string; privacy: string };
       deliveryNote: string;
     };
   };

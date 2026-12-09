@@ -6,8 +6,9 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "astro dev",
+    "dev": "astro dev --background",
     "build": "astro build",
+    "start": "node ./dist/server/entry.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "import:website": "python3 scripts/import-website.py",
@@ -15,13 +16,17 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.3.4",
-    "tailwindcss": "^4.3.3"
+    "@astrojs/node": "^11.1.15",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.14",
+    "nodemailer": "^10.6.4",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5"
   },
   "packageManager": "pnpm@11.17.0+sha512.cca3cea332ad254bb84145f966d19f4879615210346fc92c79a047f23a0d7b3cca3c3792f0076ba1f1831d277efbcf0a9119b31a9a60eca7fb3d6231f331ef72",
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/check": "^0.9.12",
+    "@types/nodemailer": "^8.0.2",
     "typescript": "^6.0.3"
   }
 }

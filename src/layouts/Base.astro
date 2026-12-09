@@ -1,4 +1,5 @@
 ---
+import { Font } from 'astro:assets';
 import { getAbsoluteLocaleUrl } from 'astro:i18n';
 import '../styles/global.css';
 import { defaultLocale, getLocale, htmlLang, locales, useTranslations } from '../i18n';
@@ -43,6 +44,9 @@ const defaultAlternate = alternates.find((alt) => alt.hreflang === defaultLocale
 <html lang={htmlLang[locale]}>
   <head>
     <meta charset="utf-8" />
+    <!-- Antes de pintar: indica que hay JS, así los estados de partida de las animaciones de
+         entrada (global.css) solo se aplican cuando algo los va a revelar. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
@@ -63,12 +67,11 @@ const defaultAlternate = alternates.find((alt) => alt.hreflang === defaultLocale
         .filter((l) => l !== locale && alternates.some((alt) => alt.hreflang === l))
         .map((l) => <meta property="og:locale:alternate" content={useTranslations(l).meta.ogLocale} />)
     }
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap"
-    />
+    <!-- se precargan las dos que se ven nada más abrir: el titular (Space Grotesk) y el texto (Inter) -->
+    <Font cssVariable="--font-space-grotesk" preload />
+    <Font cssVariable="--font-inter" preload />
+    <Font cssVariable="--font-instrument-serif" />
+    <Font cssVariable="--font-jetbrains-mono" />
   </head>
   <body class={bodyClass}>
     {progressClass && <div id="progress" class={progressClass}></div>}
@@ -150,11 +153,14 @@ const defaultAlternate = alternates.find((alt) => alt.hreflang === defaultLocale
       }
 
       // ── reading progress ────────────────────────────────────────────────
+      // La barra la mueve CSS con animation-timeline: scroll(). Esto es solo el respaldo
+      // para navegadores sin esa propiedad, y como la barra es decorativa, nada con
+      // movimiento reducido.
       const progress = document.getElementById('progress');
-      if (progress) {
+      if (progress && !reduce && !CSS.supports('animation-timeline', 'scroll()')) {
         const paintProgress = () => {
           const max = document.documentElement.scrollHeight - window.innerHeight;
-          progress.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+          progress.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
         };
         document.addEventListener('scroll', paintProgress, { passive: true });
         paintProgress();
@@ -169,20 +175,43 @@ const defaultAlternate = alternates.find((alt) => alt.hreflang === defaultLocale
       }
 
       // ── mobile menu ─────────────────────────────────────────────────────
+      // El panel cubre la pantalla y bloquea el scroll, así que se comporta como un modal:
+      // mientras está abierto, todo lo que queda fuera de la cabecera es inert (ni foco ni
+      // lector de pantalla), Escape lo cierra y el foco vuelve al botón.
       document.querySelectorAll<HTMLElement>('[data-menu-toggle]').forEach((btn) => {
         const panel = document.getElementById(btn.dataset.menuToggle ?? '');
-        if (!panel) return;
+        const header = btn.closest('header');
+        if (!panel || !header) return;
 
-        const setOpen = (open: boolean) => {
+        // los hermanos de la cabecera y de cada uno de sus antepasados, hasta <body>
+        const outside = () => {
+          const els: HTMLElement[] = [];
+          for (let node: HTMLElement | null = header; node && node !== document.body; node = node.parentElement) {
+            for (const sibling of node.parentElement?.children ?? []) {
+              if (sibling !== node && sibling instanceof HTMLElement && !(sibling instanceof HTMLScriptElement)) els.push(sibling);
+            }
+          }
+          return els;
+        };
+
+        const isOpen = () => !panel.classList.contains('hidden');
+        const setOpen = (open: boolean, returnFocus = false) => {
           panel.classList.toggle('hidden', !open);
           btn.setAttribute('aria-expanded', String(open));
           document.documentElement.style.overflow = open ? 'hidden' : '';
+          outside().forEach((el) => (el.inert = open));
+          if (!open && returnFocus) btn.focus();
         };
 
-        btn.addEventListener('click', () => setOpen(panel.classList.contains('hidden')));
+        btn.addEventListener('click', () => setOpen(!isOpen()));
         panel.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && !panel.classList.contains('hidden')) setOpen(false);
+          if (e.key === 'Escape' && isOpen()) setOpen(false, panel.contains(document.activeElement));
+        });
+        // el panel no existe en escritorio (lg:hidden): si se agranda la ventana con él abierto, se cierra
+        const desktop = window.matchMedia('(min-width: 64rem)');
+        desktop.addEventListener('change', (e) => {
+          if (e.matches && isOpen()) setOpen(false);
         });
       });
     </script>

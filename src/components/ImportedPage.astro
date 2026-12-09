@@ -1,4 +1,6 @@
 ---
+import path from 'node:path';
+import sharp from 'sharp';
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import Base from '../layouts/Base.astro';
 import SiteHeader from './SiteHeader.astro';
@@ -16,6 +18,15 @@ import '../styles/imported.css';
 
 interface Props { page: ImportedPage }
 const { page } = Astro.props;
+
+// Ancho y alto reales de la imagen de cabecera (está en public/), leídos al generar la
+// página: con ellos el navegador reserva su hueco y el texto no salta al cargarla.
+const imageSize = page.image
+  ? await sharp(path.join(process.cwd(), 'public', page.image))
+      .metadata()
+      .then(({ width, height }) => (width && height ? { width, height } : undefined))
+      .catch(() => undefined)
+  : undefined;
 const locale = getLocale(page.locale);
 const t = useTranslations(locale);
 const home = getRelativeLocaleUrl(locale, '');
@@ -127,7 +138,7 @@ const date = new Intl.DateTimeFormat(htmlLang[locale], { dateStyle: 'long', time
       </div>
     </section>
     <article class:list={['mx-auto px-6 md:px-10', compact ? 'py-10 md:py-14' : 'py-16 md:py-24', isTeam || compact ? 'max-w-6xl' : 'max-w-4xl']}>
-      {page.image && <img src={page.image} alt="" class="mb-12 max-h-[32rem] w-full rounded-2xl object-contain" fetchpriority="high" />}
+      {page.image && <img src={page.image} alt="" width={imageSize?.width} height={imageSize?.height} class="mb-12 h-auto max-h-[32rem] w-full rounded-2xl object-contain" fetchpriority="high" />}
       {isService ? (
         <>
           <div class="service-hero">
